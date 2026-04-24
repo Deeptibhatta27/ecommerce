@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Shop | The Float</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              glass: 'rgba(255, 255, 255, 0.4)',
+              glassdark: 'rgba(255, 255, 255, 0.7)',
+            },
+            keyframes: {
+              scaleUp: {
+                '0%': { transform: 'scale(1)' },
+                '50%': { transform: 'scale(1.3)' },
+                '100%': { transform: 'scale(1)' },
+              },
+              driftIn: {
+                '0%': { opacity: '0', transform: 'translateY(20px)' },
+                '100%': { opacity: '1', transform: 'translateY(0)' },
+              }
+            },
+            animation: {
+              'scale-up': 'scaleUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+              'drift-in': 'driftIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+        body {
+            /* Soft gradient background to emphasize glassmorphism */
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
+        }
+        /* Product float animation on hover */
+        .float-hover {
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .float-hover:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+            background: rgba(255, 255, 255, 0.5);
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+        
+        /* Staggered load effect */
+        .delay-100 { animation-delay: 100ms; }
+        .delay-200 { animation-delay: 200ms; }
+        .delay-300 { animation-delay: 300ms; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased font-sans font-light selection:bg-black selection:text-white pb-20">
+    
+    <!-- Navbar (Glassmorphism) -->
+    <nav class="sticky top-0 z-50 glass-panel border-b-0 border-white/50">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="flex justify-between items-center h-24">
+                <h1 class="text-3xl tracking-widest font-extralight text-black">A U R A</h1>
+                
+                <div class="flex items-center gap-6">
+                    <!-- Login UI (Hidden when logged in) -->
+                    <div id="auth-section" class="flex items-center gap-4 hidden opacity-0 transition-opacity">
+                        <input type="text" id="username" placeholder="User" class="bg-white/50 border border-white/80 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black w-24 placeholder-gray-400">
+                        <input type="password" id="password" placeholder="Pass" class="bg-white/50 border border-white/80 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black w-24 placeholder-gray-400">
+                        <button onclick="login()" class="text-sm font-medium hover:text-gray-500 transition-colors">Enter</button>
+                    </div>
+                    
+                    <!-- Authenticated view -->
+                    <div id="user-section" class="flex items-center gap-6 hidden">
+                        <span id="welcome-msg" class="text-sm text-gray-500"></span>
+                        <div class="relative cursor-pointer flex items-center group">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-800 transition-transform group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                            </svg>
+                            <span id="cart-count" class="absolute -top-2 -right-2 bg-black text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full opacity-0 transition-opacity duration-300">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Showcase -->
+    <main class="max-w-6xl mx-auto px-6 py-24">
+        <div class="text-center mb-32 opacity-0 animate-drift-in">
+            <h2 class="text-6xl font-extralight text-gray-900 mb-6 tracking-tighter">Pure Flow.</h2>
+            <p class="text-gray-500 max-w-2xl mx-auto text-lg font-light leading-relaxed">Objects designed with absolute weightlessness in mind. Add to cart to experience tactile, sophisticated interactions.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+            {% for product in products %}
+            <div class="glass-panel float-hover rounded-3xl overflow-hidden flex flex-col group opacity-0 animate-drift-in delay-{{ forloop.counter }}00">
+                <div class="p-10 flex justify-center items-center h-80 relative">
+                    {% if product.image_url %}
+                    <img src="{{ product.image_url }}" alt="{{ product.name }}" class="object-cover h-64 w-64 rounded-full shadow-lg group-hover:scale-105 transition-transform duration-700 ease-in-out">
+                    {% else %}
+                    <div class="h-48 w-48 bg-white/40 rounded-full flex items-center justify-center text-gray-300 font-light shadow-inner">Image</div>
+                    {% endif %}
+                </div>
+                <div class="p-8 flex flex-col flex-grow bg-white/20 backdrop-blur-sm border-t border-white/30">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-xl font-medium text-gray-800 tracking-wide">{{ product.name }}</h3>
+                        <p class="text-lg text-gray-900 font-light">${{ product.price }}</p>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-8 flex-grow leading-relaxed">{{ product.description }}</p>
+                    <button onclick="addToCart({{ product.id }})"
+                            class="add-btn-{{ product.id }} w-full bg-black/90 hover:bg-black text-white py-4 px-6 rounded-2xl transition-all duration-300 transform active:scale-95 focus:outline-none flex justify-center items-center gap-2 overflow-hidden relative">
+                        <span class="btn-text mix-blend-difference font-light tracking-wide text-sm">Add to Cart</span>
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </main>
+
+    <script>
+        // Check JWT token on load to determine visible UI
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('access_token');
+            if (token) {
+                showUserSection();
+                updateCartCount();
+            } else {
+                showAuthSection();
+            }
+            
+            // To make drifting staggered without explicitly placing delay classes
+            const items = document.querySelectorAll('.animate-drift-in');
+            items.forEach((item, index) => {
+                item.style.animationDelay = `${index * 150}ms`;
+            });
+        });
+
+        function showAuthSection() {
+            const auth = document.getElementById('auth-section');
+            auth.classList.remove('hidden');
+            setTimeout(() => auth.classList.remove('opacity-0'), 50);
+            document.getElementById('user-section').classList.add('hidden');
+            
+            // For Demo: auto-fill credentials to make the process "frictionless"
+            document.getElementById('username').value = 'vibeuser';
+            document.getElementById('password').value = 'vibe1234';
+        }
+
+        function showUserSection() {
+            document.getElementById('auth-section').classList.add('hidden');
+            const userSec = document.getElementById('user-section');
+            userSec.classList.remove('hidden');
+            document.getElementById('welcome-msg').innerText = "Logged in";
+        }
+
+        // Logic for auto-registering / logging in
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            // We use standard JWT obtain pair
+            try {
+                const response = await fetch('/api/token/', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username, password})
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('access_token', data.access);
+                    localStorage.setItem('refresh_token', data.refresh);
+                    showUserSection();
+                    updateCartCount();
+                } else {
+                    // For the sake of the demo vibe, if login fails (user doesn't exist), let's create a user silently
+                    // via an admin command run separately, or just alert. Since this is a pure UI flow, we alert.
+                    alert("Auth failed. Make sure user exists in Django.");
+                }
+            } catch (err) {
+                console.error("Login Error:", err);
+            }
+        }
+
+        async function updateCartCount() {
+            const token = localStorage.getItem('access_token');
+            if (!token) return;
+            
+            const response = await fetch('/api/cart-count/', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (response.ok) {
+                const data = await response.json();
+                renderCartCounter(data.cart_count);
+            }
+        }
+
+        async function addToCart(productId) {
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                alert("Please click 'Enter' to login first and establish the Vibe.");
+                return;
+            }
+
+            // Animate button immediately for tactile feel
+            const btn = document.querySelector(`.add-btn-${productId}`);
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<span class="font-medium tracking-wide text-sm">Flowing...</span>`;
+
+            try {
+                const response = await fetch('/api/add-to-cart/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ product_id: productId })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // Add success look
+                    btn.classList.add('bg-gray-800');
+                    btn.innerHTML = `<span class="text-sm">Added</span>`;
+                    
+                    // Trigger scale-up animation on cart counter
+                    renderCartCounter(data.cart_count);
+                    const counter = document.getElementById('cart-count');
+                    
+                    // Reset animation trick
+                    counter.classList.remove('animate-scale-up');
+                    void counter.offsetWidth; // trigger reflow
+                    counter.classList.add('animate-scale-up');
+                    
+                    setTimeout(() => {
+                        btn.classList.remove('bg-gray-800');
+                        btn.innerHTML = originalText;
+                    }, 1500);
+                } else if (response.status === 401) {
+                    // Unauthorized
+                    localStorage.removeItem('access_token');
+                    showAuthSection();
+                }
+            } catch (error) {
+                console.error('Error adding to floating cart:', error);
+                btn.innerHTML = originalText;
+            }
+        }
+
+        function renderCartCounter(count) {
+            const counter = document.getElementById('cart-count');
+            counter.innerText = count;
+            if (count > 0) {
+                counter.classList.remove('opacity-0');
+                counter.classList.add('opacity-100');
+            } else {
+                counter.classList.add('opacity-0');
+                counter.classList.remove('opacity-100');
+            }
+        }
+    </script>
+</body>
+</html>

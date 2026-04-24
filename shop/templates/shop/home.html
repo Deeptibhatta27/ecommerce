@@ -1,0 +1,205 @@
+{% extends 'shop/base.html' %}
+
+{% block content %}
+
+<!-- Hero Parallax Section -->
+<section class="relative h-screen flex items-center justify-center overflow-hidden">
+    <!-- Parallax Layers -->
+    <div id="layer-bg" class="absolute inset-0 bg-gradient-to-b from-[#e0eaf5] to-[#fdfbfb] w-full h-[120%] -top-[10%] -z-30"></div>
+    
+    <div id="layer-back" class="absolute w-full h-full flex flex-col items-center justify-around opacity-30 select-none -z-20">
+        <span class="text-[12rem] font-black tracking-tighter text-blue-100">FLOAT</span>
+        <span class="text-[10rem] font-black tracking-tighter text-gray-100 transform translate-x-32">VIBE</span>
+    </div>
+    
+    <div id="layer-mid" class="absolute w-full h-full flex items-center justify-center -z-10">
+        <div class="h-96 w-96 bg-white/20 rounded-full blur-3xl absolute top-1/4 left-1/4"></div>
+        <div class="h-80 w-80 bg-blue-100/30 rounded-full blur-3xl absolute bottom-1/4 right-1/4"></div>
+    </div>
+
+    <!-- Hero Content -->
+    <div class="text-center z-10 animate__animated animate__fadeInUp animate__slow">
+        <h1 class="text-7xl md:text-9xl font-extralight tracking-tighter text-gray-900 mb-6 drop-shadow-sm">Aura Shop.</h1>
+        <p class="text-gray-500 max-w-xl mx-auto text-xl font-light leading-relaxed">Shop with me. Experience a weightless collection curated for the modern space.</p>
+        
+        <svg class="w-6 h-6 mx-auto mt-20 text-gray-400 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+    </div>
+</section>
+
+<!-- The Antigravity Store Section -->
+<section id="store-section" class="max-w-6xl mx-auto px-6 py-32 z-20 relative bg-[#fafafa]">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+        {% for product in products %}
+        <div class="magnetic-card product-card glass-panel rounded-3xl overflow-hidden flex flex-col group transition-transform duration-300 hover:shadow-2xl" style="transform-style: preserve-3d; perspective: 1000px;">
+            <!-- Image Area -->
+            <div class="p-10 flex justify-center items-center h-80 relative overflow-hidden bg-gradient-to-br from-white/60 to-transparent">
+                {% if product.image %}
+                <img id="product-img-{{ product.id }}" src="{{ product.image.url }}" alt="{{ product.name }}" class="object-cover h-64 w-64 rounded-xl shadow-lg transform transition-transform duration-1000 group-hover:scale-110">
+                {% else %}
+                <div id="product-img-{{ product.id }}" class="h-48 w-48 bg-white/40 rounded-xl flex items-center justify-center text-gray-300 font-light shadow-inner">Image</div>
+                {% endif %}
+            </div>
+            
+            <!-- Details Area -->
+            <div class="p-8 flex flex-col flex-grow bg-white/30 backdrop-blur-md border-t border-white/40 relative">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="text-xl font-medium text-gray-800 tracking-wide">{{ product.name }}</h3>
+                    <p class="text-lg text-gray-900 font-light">${{ product.price }}</p>
+                </div>
+                <p class="text-sm text-gray-500 mb-8 flex-grow leading-relaxed">{{ product.description }}</p>
+                
+                <!-- CTA Container -->
+                <div class="relative w-full overflow-hidden rounded-2xl">
+                    <!-- Overlay message if not authenticated -->
+                    <div class="auth-overlay-msg absolute inset-0 z-10 flex items-center justify-center cursor-pointer" onclick="toggleModal()">
+                        <span class="text-black font-medium tracking-widest uppercase text-xs">Login to Unlock</span>
+                    </div>
+
+                    <!-- Buy Button -->
+                    <button onclick="addWithPhysics({{ product.id }})"
+                            id="buy-btn-{{ product.id }}"
+                            class="buy-now-btn blur-unauth w-full bg-black/95 hover:bg-black text-white py-4 px-6 rounded-2xl transition-all duration-300 transform active:scale-95 focus:outline-none flex justify-center items-center gap-2">
+                        <span class="btn-text mix-blend-difference font-light tracking-wide text-sm">Add to Aura</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<style>
+    /* Styling for the cloned floating image during cart animation */
+    .flying-image {
+        position: fixed;
+        z-index: 100;
+        border-radius: 12px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        pointer-events: none;
+        transition: transform 0.8s cubic-bezier(0.2, 1, 0.3, 1), opacity 0.8s ease-in, border-radius 0.8s;
+        /* Start with drop shadow, end small and round */
+    }
+</style>
+
+<script>
+    // 1. Cinematic Parallax Effect
+    window.addEventListener('scroll', () => {
+        const scrolled = window.scrollY;
+        
+        // Move backgrounds at different Y rates relative to scroll
+        const layerBg = document.getElementById('layer-bg');
+        const layerBack = document.getElementById('layer-back');
+        const layerMid = document.getElementById('layer-mid');
+        
+        if (layerBg) layerBg.style.transform = `translateY(${scrolled * 0.1}px)`;
+        if (layerBack) layerBack.style.transform = `translateY(${scrolled * 0.4}px)`;
+        if (layerMid) layerMid.style.transform = `translateY(${scrolled * 0.2}px)`;
+    });
+
+    // 2. Fly-to-Cart Physics
+    async function addWithPhysics(productId) {
+        const token = localStorage.getItem('access_token');
+        if (!token) return; // Prevent action if somehow clicked while blurred
+
+        const btn = document.getElementById(`buy-btn-${productId}`);
+        const productImg = document.getElementById(`product-img-${productId}`);
+        const cartIcon = document.getElementById('navbar-cart-icon');
+
+        // Tactile feedback on button
+        const originalText = btn.innerHTML;
+        btn.innerHTML = `<span class="text-sm font-medium tracking-widest text-gray-300">CALCULATING...</span>`;
+
+        // 3. Clone image for physics animation
+        const flyingImg = productImg.cloneNode(true);
+        const rect = productImg.getBoundingClientRect();
+        
+        // Initial setup for the clone exactly where the original is
+        flyingImg.classList.add('flying-image');
+        flyingImg.style.top = `${rect.top}px`;
+        flyingImg.style.left = `${rect.left}px`;
+        flyingImg.style.width = `${rect.width}px`;
+        flyingImg.style.height = `${rect.height}px`;
+        flyingImg.style.margin = '0'; // reset any margin
+        document.body.appendChild(flyingImg);
+
+        // Force reflow
+        void flyingImg.offsetWidth;
+
+        // Calculate destination (the cart icon in the navbar)
+        const cartRect = cartIcon.getBoundingClientRect();
+        
+        // Center the flying image over the cart icon
+        const destY = cartRect.top + (cartRect.height / 2) - (rect.height / 2);
+        const destX = cartRect.left + (cartRect.width / 2) - (rect.width / 2);
+
+        // Apply transformations (Move, Shrink, Fade layout into circle)
+        // We use transform translate for performance
+        flyingImg.style.transform = `translate(${destX - rect.left}px, ${destY - rect.top}px) scale(0.1)`;
+        flyingImg.style.opacity = '0.2';
+        flyingImg.style.borderRadius = '50%';
+
+        // While animation runs, dispatch API request
+        try {
+            const response = await fetch('/api/add-to-cart/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ product_id: productId })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                
+                // When animation ends (0.8s) update cart and cleanup
+                setTimeout(() => {
+                    flyingImg.remove();
+                    
+                    // Bounce cart icon
+                    cartIcon.classList.add('scale-125', 'text-blue-500');
+                    setTimeout(() => cartIcon.classList.remove('scale-125', 'text-blue-500'), 300);
+                    
+                    renderCartCounter(data.cart_count);
+                    
+                    // Restore button state
+                    btn.innerHTML = `<span class="text-sm font-medium tracking-wide">ADDED TO CART</span>`;
+                    btn.classList.add('bg-blue-600', 'border-blue-600');
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.classList.remove('bg-blue-600', 'border-blue-600');
+                    }, 2000);
+                }, 800);
+            } else if (response.status === 401) {
+                flyingImg.remove();
+                logout(); // Unauth handling
+                toggleModal();
+            }
+        } catch (error) {
+            console.error('Error in antigravity engine:', error);
+            flyingImg.remove();
+            btn.innerHTML = originalText;
+        }
+    }
+    // 3. Magnetic Hover Physics
+    const cards = document.querySelectorAll('.magnetic-card');
+    cards.forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left; // x position within the element.
+            const y = e.clientY - rect.top;  // y position within the element.
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = ((y - centerY) / centerY) * -10; // max tilt 10deg
+            const rotateY = ((x - centerX) / centerX) * 10;
+            
+            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+        });
+        
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+        });
+    });
+</script>
+
+{% endblock %}
